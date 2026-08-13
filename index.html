@@ -988,7 +988,8 @@
                 
                 if (data.premium_ad_url && data.premium_ad_url.trim() !== '') {
                     adWrapper.style.display = 'block';
-                    let contentUrl = data.premium_ad_url.trim();
+                    // استخدام fixImageUrl لإصلاح صورة الإعلان المميز من الإعدادات
+                    let contentUrl = fixImageUrl(data.premium_ad_url.trim());
 
                     if (data.premium_ad_link && data.premium_ad_link.trim() !== '') {
                         adBtn.href = data.premium_ad_link;
