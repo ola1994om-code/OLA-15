@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OLA Ads - تطبيق الإعلانات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg: #f0f2f5; --card: #ffffff; --primary: #0a2e6d; --accent: #d4af37;
+            --text: #333333; --muted: #7f8c8d; --border: #e0e0e0;
+            --error: #e74c3c; --success: #2ecc71;
+        }
+        * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding-bottom: 70px; }
+        
+        .app-header { background: var(--primary); color: white; padding: 15px; text-align: center; border-bottom: 3px solid var(--accent); position: sticky; top: 0; z-index: 100; display: flex; justify-content: center; align-items: center; gap: 10px;}
+        .app-header h2 { margin: 0; font-size: 20px; font-weight: 900; }
+        
+        .site-logo { display: flex; justify-content: center; align-items: center; padding: 10px 0 20px; }
+        
+        .container { padding: 15px; display: none; animation: fadeIn 0.3s; }
+        .container.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border); }
+        .card-title { font-size: 18px; color: var(--primary); border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-top: 0; margin-bottom: 15px; font-weight: 900; }
+
+        .profile-img-container { text-align: center; margin-bottom: 20px; position: relative;}
+        .profile-img-container img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); padding: 3px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .publisher-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-left: 6px; border: 1px solid var(--border); }
+        
+        .view-count-badge { background: #fdf2e9; color: #e67e22; padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px; transition: all 0.3s ease; }
+        .id-badge { background: #e8f8f5; color: #16a085; padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+        .country-badge { background: #eaf2f8; color: var(--primary); padding: 4px 8px; border-radius: 5px; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+
+        .slider-container { width: 100%; height: 180px; overflow: hidden; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 15px; background: #ffffff; }
+        .slider-wrapper { display: flex; height: 100%; width: 100%; transition: transform 0.5s ease-in-out; }
+        .slider-wrapper img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+
+        .news-ticker { background: #e74c3c; color: #fff; padding: 10px; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 3px 6px rgba(0,0,0,0.1); margin-bottom: 20px; overflow: hidden;}
+        .ticker-title { background: #c0392b; padding: 5px 15px; border-radius: 5px; font-weight: 900; text-align: center; margin-bottom: 8px; }
+
+        .premium-click-btn { display: block; background: var(--accent); color: #fff !important; text-align: center; padding: 12px; border-radius: 8px; margin-top: 10px; font-weight: 900; font-size: 15px; text-decoration: none; box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3); transition: 0.3s; }
+        .premium-click-btn:active { transform: scale(0.98); }
+
+        .search-container { width: 100%; margin-bottom: 20px; }
+        .search-box { display: flex; align-items: center; background: #ffffff; border: 1px solid #dfe1e5; border-radius: 24px; padding: 5px 6px 5px 15px; box-shadow: 0 1px 6px rgba(32,33,36,.1); transition: box-shadow 0.3s; }
+        .search-box:focus-within { box-shadow: 0 2px 10px rgba(10, 46, 109, 0.2); border-color: var(--primary); }
+        .search-icon { color: var(--muted); margin-left: 10px; font-size: 18px; }
+        .search-box input { flex: 1; border: none; outline: none; padding: 10px 0; font-size: 15px; background: transparent; color: var(--text); }
+        .search-btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .search-btn:active { transform: scale(0.95); }
+
+        .categories-menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .categories-menu div { background: #ffffff; color: #2c3e50; padding: 15px 5px; border-radius: 12px; font-weight: 700; font-size: 13px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid #f0f2f5; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; transition: 0.3s; }
+        .categories-menu div img { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; }
+        .categories-menu div:hover { background: #2c3e50; color: #ffffff; transform: translateY(-3px); }
+
+        .blog-posts-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .post-card { background: #ffffff; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid #f0f2f5; transition: transform 0.3s; overflow: hidden; display: flex; flex-direction: column; }
+        .post-card-img { width: 100%; height: 220px; object-fit: cover; cursor: pointer; transition: 0.3s; }
+        .post-card-img:hover { opacity: 0.9; }
+        .post-card-body { padding: 15px; display: flex; flex-direction: column; }
+        .post-card-body .post-title { font-size: 18px; margin-top: 0; margin-bottom: 5px; font-weight: 900; color: #2c3e50; cursor: pointer; }
+        .post-date-view { font-size: 12px; color: #7f8c8d; margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        
+        .publisher-badge { background: #f0f2f5; color: var(--primary); padding: 4px 8px; border-radius: 8px; font-weight: bold; font-size: 12px; display: flex; align-items: center; cursor: pointer; transition: 0.2s;}
+        .publisher-badge:hover { background: #e2e6ea; }
+
+        .read-more-btn { display: block; background: #2c3e50; color: #fff !important; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; text-align: center; margin-top: 10px; text-decoration: none; transition: 0.3s; cursor: pointer; border: none; width: 100%; }
+        .read-more-btn.whatsapp { background: #25D366; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.2); }
+        .read-more-btn.whatsapp:hover { background: #1ebe57; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; display: flex; justify-content: center; align-items: flex-end; opacity: 0; visibility: hidden; transition: 0.3s ease; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content { background: var(--bg); width: 100%; max-height: 90vh; border-radius: 20px 20px 0 0; overflow-y: auto; position: relative; transform: translateY(100%); transition: 0.4s ease; display: flex; flex-direction: column; }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        
+        .close-modal { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.6); color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 22px; cursor: pointer; z-index: 10; backdrop-filter: blur(5px); }
+        .modal-images-slider { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #000; width: 100%; }
+        .modal-images-slider::-webkit-scrollbar { display: none; }
+        .modal-images-slider img { flex: 0 0 100%; width: 100%; height: 350px; object-fit: contain; scroll-snap-align: start; }
+        
+        .modal-info { padding: 25px; background: white; flex-grow: 1; border-radius: 25px 25px 0 0; margin-top: -20px; z-index: 5; position: relative; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); }
+        .modal-info h2 { margin-top: 0; color: var(--primary); font-weight: 900; margin-bottom: 10px; font-size: 22px;}
+        .modal-meta { font-size: 13px; color: var(--muted); margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px;}
+        .modal-meta span { display: flex; align-items: center; gap: 5px; }
+        .modal-desc { line-height: 1.8; color: #333; font-size: 16px; margin-bottom: 25px; white-space: pre-wrap; font-weight: bold; }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 14px; color: #555; }
+        .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; background: #f9fbfd; outline: none; }
+        
+        button.form-btn { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button.form-btn.ghost { background: transparent; color: var(--primary); border: 1px solid var(--primary); margin-top: 10px; }
+        button.form-btn.danger { background: var(--error); color: white; }
+        
+        .image-preview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+        .image-preview-item { position: relative; }
+        .image-preview-item img { width: 100%; height: 70px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+        .image-preview-item button { position: absolute; top: 2px; right: 2px; background: rgba(231, 76, 60, 0.9); color: white; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: flex; justify-content: center; align-items: center; padding: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        .msg { padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: center; font-weight: bold; display: none; font-size: 14px; }
+        .msg.error { background: #fadbd8; color: var(--error); border: 1px solid #f5b7b1; display: block; }
+        .msg.success { background: #d5f5e3; color: var(--success); border: 1px solid #abebc6; display: block; }
+        .msg.loading { background: #eaf2f8; color: var(--primary); border: 1px solid #d4e6f1; display: block; }
+
+        .ad-item { border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 15px; background: #fff;}
+        .ad-item h4 { margin: 0 0 5px 0; color: var(--primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ad-item .date { font-size: 12px; color: var(--muted); }
+
+        .account-item { display: flex; align-items: center; justify-content: space-between; background: #f9fbfd; padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px; }
+        .account-item.active-acc { border-color: var(--accent); background: rgba(212, 175, 55, 0.1); }
+        .acc-info { display: flex; flex-direction: column; }
+        .acc-name { font-weight: bold; color: var(--primary); }
+        .acc-id { font-size: 13px; color: var(--muted); }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); border-top: 1px solid var(--border); z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--muted); font-size: 11px; cursor: pointer; flex: 1; transition: 0.3s; }
+        .nav-item i { font-size: 18px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+        .nav-item.active i { color: var(--accent); }
+
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 999; display: flex; justify-content: center; align-items: center; padding: 20px; overflow-y: auto;}
+        
+        #globalLoadingOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 3000; display: none; justify-content: center; align-items: center; flex-direction: column; color: white; backdrop-filter: blur(4px); }
+        .spinner { border: 5px solid #f3f3f3; border-top: 5px solid var(--accent); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* ----------------- أنماط الإعلانات (النفق الآمن) ----------------- */
+        #ad-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.95); display: none; justify-content: center; align-items: center; z-index: 999999; pointer-events: auto; }
+        #ad-container { position: relative; width: 100%; max-width: 400px; height: 80vh; max-height: 600px; cursor: pointer; }
+        #media-wrapper { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; position: relative;}
+        
+        #ad-media { 
+            width: 100%; 
+            max-height: 100%; 
+            object-fit: contain; 
+            border-radius: 10px; 
+            background: #000; 
+        }
+        
+        .ad-badge { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 12px; z-index: 10; border: 1px solid rgba(255,255,255,0.3); transition: 0.2s;}
+        .ad-badge:hover { transform: scale(1.05); }
+        .ad-counter { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: #fff; padding: 6px 10px; border-radius: 20px; font-size: 13px; z-index: 10; }
+        
+        .skip-btn { position: absolute; top: 10px; right: 10px; background: rgba(255,0,0,0.8); color: #fff; padding: 6px 15px; border-radius: 20px; font-size: 14px; border: 1px solid rgba(255,255,255,0.3); cursor: pointer; z-index: 20; display: none; font-weight: bold;}
+        .skip-btn:hover { background: #ff3333; }
+        
+        .unmute-btn { position: absolute; bottom: 20px; right: 20px; background: rgba(0,0,0,0.7); color: #fff; border: 1px solid rgba(255,255,255,0.3); width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 20; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); transition: 0.3s;}
+        .unmute-btn:hover { background: rgba(0,0,0,0.9); }
+
+        /* ستايل زر زيارة صفحة المعلن */
+        .visit-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            border-radius: 30px;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: 900;
+            cursor: pointer;
+            z-index: 20;
+            display: none; /* مخفي بالبداية */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        .visit-btn:hover {
+            background: var(--accent);
+            transform: translateX(-50%) scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- نفق الإعلانات الآمن (تراكب ملء الشاشة) -->
+    <div id="ad-overlay">
+        <div id="ad-container">
+            <div class="ad-badge" id="ola-ad-badge" style="cursor: pointer;" title="أعلن معنا عبر شبكة OLA" onclick="event.stopPropagation(); window.open('https://ola1994om-code.github.io/OLA12/', '_blank');">إعلان ممول OLA</div>
+            <div class="ad-counter" id="ad-counter">جاري التحميل...</div>
+            <button class="skip-btn" id="skip-btn">تخطي ⏭</button>
+            <button class="unmute-btn" id="unmute-btn" style="display:none;">🔇</button>
+            <button class="visit-btn" id="visit-btn">🌐 زيارة صفحة المعلن</button>
+            <div id="media-wrapper"></div>
+        </div>
+    </div>
+
+    <div id="globalLoadingOverlay">
+        <div class="spinner"></div>
+        <h3 style="margin: 0; font-weight: 900; letter-spacing: 1px;">الرجاء الانتظار...</h3>
+    </div>
+
+    <!-- نافذة تسجيل الدخول وإنشاء الحساب الموحد -->
+    <div id="loginOverlay">
+        <div class="card" id="loginBox" style="width: 100%; max-width: 400px;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="color: var(--primary); margin: 0;">تسجيل الدخول</h2>
+                <p style="color: var(--muted); font-size: 14px;">للوصول إلى تطبيق الإعلانات</p>
+            </div>
+            <div id="loginMsg" class="msg"></div>
+            <div class="input-group">
+                <label>رقم الحساب الموحد (ID)</label>
+                <input type="text" id="loginId" placeholder="OLA ..." dir="ltr" style="text-align: right;">
+            </div>
+            <div class="input-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="loginPass" placeholder="******">
+            </div>
+            <button class="form-btn" onclick="performLogin()">دخول</button>
+            <button class="form-btn ghost" id="btnCancelLogin" style="display:none;" onclick="hideLoginScreen()">إلغاء</button>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <p style="color: var(--muted); margin: 0;">ليس لديك حساب؟</p>
+                <button class="form-btn ghost" style="border:none; text-decoration:underline; padding:5px; margin-top:5px;" onclick="toggleAuthMode('register')">إنشاء حساب جديد مجاناً</button>
+            </div>
+        </div>
+
+        <div class="card" id="registerBox" style="width: 100%; max-width: 500px; display: none;">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <h2 style="color: var(--accent); margin: 0;">إنشاء حساب OLA</h2>
+                <p style="color: var(--muted); font-size: 14px;">حساب واحد للإعلانات ومركز الحسابات</p>
+            </div>
+            <div id="regMsg" class="msg"></div>
+            
+            <div class="input-group">
+                <label>الاسم الكامل</label>
+                <input type="text" id="regName" placeholder="أدخل اسمك الكامل">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="input-group" style="flex: 1;">
+                    <label>تاريخ الميلاد</label>
+                    <input type="text" id="regDob" placeholder="مثال 1/1/2000">
+                </div>
+                <div class="input-group" style="flex: 1;">
+                    <label>الجنس</label>
+                    <select id="regGender">
+                        <option value="male">ذكر</option>
+                        <option value="female">أنثى</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="input-group" style="flex: 1;">
+                    <label>البلد</label>
+                    <input type="text" id="regCountry">
+                </div>
+                <div class="input-group" style="flex: 1;">
+                    <label>المدينة</label>
+                    <input type="text" id="regCity">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>المهنة</label>
+                <input type="text" id="regJob">
+            </div>
+
+            <div style="background: #fdf2e9; padding: 15px; border-radius: 10px; border: 1px solid #f5b041; margin-bottom: 15px;">
+                <label style="color: #d35400; font-weight: bold; margin-bottom: 8px;">سؤال الأمان الإلزامي (للاستعادة لاحقاً):</label>
+                <div id="regSecQ" style="font-weight: 900; color: var(--primary); margin-bottom: 10px; font-size: 16px;">جاري التوليد...</div>
+                <input type="text" id="regSecA" placeholder="أدخل إجابتك هنا بوضوح" style="width: 100%; padding: 10px; border: 1px solid #f5b041; border-radius: 8px;">
+            </div>
+
+            <div class="input-group">
+                <label>كلمة المرور الجديدة</label>
+                <input type="password" id="regPass" placeholder="قم بإنشاء كلمة سر قوية">
+            </div>
+
+            <button class="form-btn" style="background: var(--accent); color:#000;" onclick="performRegister()">تسجيل الحساب</button>
+            <button class="form-btn ghost" onclick="toggleAuthMode('login')">العودة لتسجيل الدخول</button>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل الإعلان -->
+    <div id="editAdModal" class="modal-overlay" onclick="if(event.target===this) closeEditModal()">
+        <div class="modal-content" style="padding: 20px; max-width: 500px; margin: auto; border-radius: 20px;">
+            <span class="close-modal" onclick="closeEditModal()">×</span>
+            <h3 style="color: var(--primary); margin-top: 0; font-weight: 900;">تعديل الإعلان</h3>
+            <div id="editMsg" class="msg"></div>
+            <input type="hidden" id="editAdId">
+            
+            <div class="input-group">
+                <label>عنوان الإعلان</label>
+                <input type="text" id="editAdTitle">
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div class="input-group" style="flex: 1; margin-bottom: 0;">
+                    <label>القسم</label>
+                    <select id="editAdCategory">
+                        <option value="سيارات">سيارات</option>
+                        <option value="عقارات">عقارات</option>
+                        <option value="مفروشات">مفروشات</option>
+                        <option value="هواتف">هواتف</option>
+                        <option value="الوظائف">الوظائف</option>
+                        <option value="متفرقات">متفرقات</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex: 1; margin-bottom: 0;">
+                    <label>الدولة</label>
+                    <select id="editAdCountry">
+                        <option value="لبنان">لبنان</option>
+                        <option value="سوريا">سوريا</option>
+                        <option value="الأردن">الأردن</option>
+                        <option value="العراق">العراق</option>
+                        <option value="السعودية">السعودية</option>
+                        <option value="الإمارات">الإمارات</option>
+                        <option value="مصر">مصر</option>
+                        <option value="فلسطين">فلسطين</option>
+                        <option value="الكويت">الكويت</option>
+                        <option value="قطر">قطر</option>
+                        <option value="البحرين">البحرين</option>
+                        <option value="سلطنة عمان">سلطنة عمان</option>
+                        <option value="اليمن">اليمن</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>رقم واتساب للتواصل (بدون +)</label>
+                <input type="number" id="editAdPhone">
+            </div>
+            <div class="input-group">
+                <label>إضافة صور جديدة (سيتم إضافتها للصور الحالية)</label>
+                <input type="file" id="editAdImages" accept="image/*" multiple onchange="handleEditFileSelect(event)">
+                <div class="image-preview-grid" id="editImagePreviewContainer"></div>
+            </div>
+            <div class="input-group">
+                <label>تفاصيل الإعلان (مع السعر)</label>
+                <textarea id="editAdBody" rows="4"></textarea>
+            </div>
+            <button class="form-btn" onclick="submitEditAd()">حفظ التعديلات</button>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل الإعلان -->
+    <div id="adDetailsModal" class="modal-overlay" onclick="if(event.target===this) closeAdDetails()">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeAdDetails()">×</span>
+            <div id="modalImages" class="modal-images-slider"></div>
+            <div class="modal-info">
+                <h2 id="modalTitle"></h2>
+                <div class="modal-meta">
+                    <span id="modalAdId" class="id-badge"></span>
+                    <span id="modalCountry" class="country-badge"></span>
+                    <span id="modalViews" class="view-count-badge">عدد المشاهدات: 0</span>
+                    <span><i class="far fa-clock"></i> <span id="modalDate"></span></span>
+                    <span class="publisher-badge" id="modalPublisherBox" style="width: 100%; cursor: pointer;" title="زيارة الملف الشخصي"></span>
+                </div>
+                <div class="modal-desc" id="modalBody"></div>
+                <div id="modalContactBtn"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة ملف المعلن -->
+    <div id="publisherProfileModal" class="modal-overlay" onclick="if(event.target===this) closePublisherProfile()" style="align-items: center; z-index: 1050;">
+        <div class="modal-content" style="border-radius: 20px; max-height: 80vh; padding: 20px; width: 90%; max-width: 400px;">
+            <span class="close-modal" onclick="closePublisherProfile()">×</span>
+            <div style="text-align: center; margin-top: 20px;">
+                <img id="pubProfileImg" src="" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent); padding: 3px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                <h3 id="pubProfileName" style="margin: 10px 0 5px 0; color: var(--primary); font-weight: 900; font-size: 22px;"></h3>
+                <div id="pubProfileId" style="color: var(--muted); font-size: 14px; margin-bottom: 20px;" dir="ltr"></div>
+
+                <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 25px;">
+                    <div style="background: #f9fbfd; padding: 12px 20px; border-radius: 12px; border: 1px solid var(--border); flex: 1;">
+                        <div style="font-size: 13px; color: var(--muted); margin-bottom: 5px;">المتابِعين</div>
+                        <div id="pubFollowersCount" style="font-weight: 900; font-size: 20px; color: var(--accent);">0</div>
+                    </div>
+                    <div style="background: #f9fbfd; padding: 12px 20px; border-radius: 12px; border: 1px solid var(--border); flex: 1;">
+                        <div style="font-size: 13px; color: var(--muted); margin-bottom: 5px;">يُتابع</div>
+                        <div id="pubFollowingCount" style="font-weight: 900; font-size: 20px; color: var(--accent);">0</div>
+                    </div>
+                </div>
+
+                <button id="btnToggleFollow" class="form-btn" style="width: 100%; display: none;" onclick=""></button>
+            </div>
+        </div>
+    </div>
+
+    <header class="app-header">
+        <h2 id="headerTitle">الرئيسية</h2>
+    </header>
+
+    <main id="view-browse" class="container active">
+        <div class='site-logo'>
+            <img src="https://i.ibb.co/j0WTgHT/IMG-20260624-WA0005-10.jpg" alt="شعار OLA" style="height: 90px; width: auto; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+        </div>
+
+        <div class='slider-container' dir="ltr">
+            <div class='slider-wrapper' id='slider-wrapper'>
+                <img src='https://i.ibb.co/hxHSr5d0/IMG-20260612-WA0000.jpg' alt='إعلان 1'>
+                <img src='https://i.ibb.co/zH2R6Wc4/IMG-20260612-WA0001.jpg' alt='إعلان 2'>
+                <img src='https://i.ibb.co/LdRNfkDH/IMG-20260612-WA0003.jpg' alt='إعلان 3'>
+                <img src='https://i.ibb.co/xt6m098F/IMG-20260612-WA0210.jpg' alt='إعلان 4'>
+            </div>
+        </div>
+
+        <div class='news-ticker'>
+            <div class='ticker-title'>إعلانات عاجلة</div>
+            <marquee id="mainTickerText" direction="right" scrollamount="4" style="font-weight: 700; font-size: 14px; width: 100%; white-space: nowrap;">
+                اهلا وسهلا بكم في تطبيق اعلانات OLA * الإعلانات تبقى صالحة لمدة شهر كامل من تاريخ النشر * تواصل مباشرة مع المعلنين بدون عمولات
+            </marquee>
+        </div>
+
+        <div class="card" id="premiumAdWrapper" style="display: none; padding: 10px; margin-bottom: 20px;">
+            <div id="premiumAdMedia"></div>
+            <a id="premiumAdActionBtn" href="#" target="_blank" class="premium-click-btn" style="display: none;">
+                <i class="fas fa-hand-pointer"></i> انقر هنا للتفاصيل
+            </a>
+        </div>
+
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="searchInput" placeholder="ابحث برقم الإعلان، السعر، أو اسم الإعلان..." onkeyup="handleSearch(event)">
+                <button class="search-btn" onclick="executeSearch()">بحث</button>
+            </div>
+        </div>
+
+        <div class='categories-menu'>
+            <div onclick="loadBrowseAds('سيارات')"><img src='https://i.ibb.co/hxHSr5d0/IMG-20260612-WA0000.jpg'><span>سيارات</span></div>
+            <div onclick="loadBrowseAds('عقارات')"><img src='https://i.ibb.co/zH2R6Wc4/IMG-20260612-WA0001.jpg'><span>عقارات</span></div>
+            <div onclick="loadBrowseAds('هواتف')"><img src='https://i.ibb.co/xt6m098F/IMG-20260612-WA0210.jpg'><span>هواتف</span></div>
+            <div onclick="loadBrowseAds('مفروشات')"><img src='https://i.ibb.co/LdRNfkDH/IMG-20260612-WA0003.jpg'><span>مفروشات</span></div>
+            <div onclick="loadBrowseAds('الوظائف')"><img src='https://i.ibb.co/tT3mBYY6/IMG-20260612-WA0268.jpg'><span>الوظائف</span></div>
+            <div onclick="loadBrowseAds('متفرقات')"><img src='https://i.ibb.co/5WG0KYKv/IMG-20260612-WA0270.jpg'><span>متفرقات</span></div>
+            
+            <div onclick="loadBrowseAds('')" style="grid-column: span 3; background: var(--primary); color: #fff; padding: 12px; flex-direction: row; justify-content: center;">
+                <i class="fas fa-list"></i> <span style="font-size: 14px;">عرض جميع الإعلانات</span>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="margin:0; color:var(--primary); font-weight:900;">أحدث الإعلانات <span id="currentCategoryTitle" style="color:var(--accent); font-size:14px;">(الكل)</span></h3>
+            
+            <div style="display:flex; gap: 10px; align-items: center;">
+                <select id="filterCountry" onchange="loadBrowseAds(currentBrowseCategory)" style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); outline: none; font-weight: bold; color: var(--primary);">
+                    <option value="">جميع الدول</option>
+                    <option value="لبنان">لبنان</option>
+                    <option value="سوريا">سوريا</option>
+                    <option value="الأردن">الأردن</option>
+                    <option value="العراق">العراق</option>
+                    <option value="السعودية">السعودية</option>
+                    <option value="الإمارات">الإمارات</option>
+                    <option value="مصر">مصر</option>
+                    <option value="فلسطين">فلسطين</option>
+                    <option value="الكويت">الكويت</option>
+                    <option value="قطر">قطر</option>
+                    <option value="البحرين">البحرين</option>
+                    <option value="سلطنة عمان">سلطنة عمان</option>
+                    <option value="اليمن">اليمن</option>
+                </select>
+                <i class="fas fa-sync" style="color:var(--muted); cursor:pointer; font-size: 18px;" onclick="loadBrowseAds()"></i>
+            </div>
+        </div>
+        
+        <div id="browseMsg" class="msg loading" style="display: block;">جاري تحميل الإعلانات...</div>
+        <div id="browseAdsList" class="blog-posts-grid"></div>
+    </main>
+
+    <main id="view-publish" class="container">
+        <div class="card">
+            <div id="publishMsg" class="msg"></div>
+            <div class="input-group">
+                <label>عنوان الإعلان</label>
+                <input type="text" id="adTitle" placeholder="مثال: سيارة مرسيدس للبيع">
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div class="input-group" style="flex: 1; margin-bottom: 0;">
+                    <label>القسم</label>
+                    <select id="adCategory">
+                        <option value="سيارات">سيارات</option>
+                        <option value="عقارات">عقارات</option>
+                        <option value="مفروشات">مفروشات</option>
+                        <option value="هواتف">هواتف</option>
+                        <option value="الوظائف">الوظائف</option>
+                        <option value="متفرقات">متفرقات</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex: 1; margin-bottom: 0;">
+                    <label>الدولة</label>
+                    <select id="adCountry">
+                        <option value="لبنان">لبنان</option>
+                        <option value="سوريا">سوريا</option>
+                        <option value="الأردن">الأردن</option>
+                        <option value="العراق">العراق</option>
+                        <option value="السعودية">السعودية</option>
+                        <option value="الإمارات">الإمارات</option>
+                        <option value="مصر">مصر</option>
+                        <option value="فلسطين">فلسطين</option>
+                        <option value="الكويت">الكويت</option>
+                        <option value="قطر">قطر</option>
+                        <option value="البحرين">البحرين</option>
+                        <option value="سلطنة عمان">سلطنة عمان</option>
+                        <option value="اليمن">اليمن</option>
+                    </select>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>رقم واتساب للتواصل (بدون +)</label>
+                <input type="number" id="adPhone" placeholder="961...">
+            </div>
+            <div class="input-group">
+                <label>صور الإعلان (مطلوب صورة واحدة على الأقل - الحد الأقصى 8)</label>
+                <input type="file" id="adImages" accept="image/*" multiple onchange="handleFileSelect(event)">
+                <div class="image-preview-grid" id="imagePreviewContainer"></div>
+            </div>
+            <div class="input-group">
+                <label>تفاصيل الإعلان (مع السعر)</label>
+                <textarea id="adBody" rows="4" placeholder="اكتب المواصفات والسعر..."></textarea>
+            </div>
+            <button class="form-btn" onclick="submitAd()">نشر الإعلان</button>
+        </div>
+    </main>
+
+    <main id="view-myads" class="container">
+        <div class="card">
+            <h3 class="card-title">الإعلانات المنشورة</h3>
+            <div id="myAdsMsg" class="msg loading" style="display: block;">جاري تحميل إعلاناتك...</div>
+            <div id="myAdsList"></div>
+        </div>
+    </main>
+
+    <main id="view-profile" class="container">
+        <div class="card">
+            <h3 class="card-title" style="text-align:center;">معلومات الحساب</h3>
+            
+            <div class="profile-img-container">
+                <img id="profImg" src="https://dummyimage.com/150x150/ecf0f1/bdc3c7.png&text=User" alt="Profile">
+                <br>
+                <input type="file" id="avatarUpload" accept="image/*" style="display:none;" onchange="uploadAvatar(event)">
+                <button class="form-btn ghost" style="width: auto; padding: 6px 15px; font-size: 13px; margin-top: 10px;" onclick="document.getElementById('avatarUpload').click()"><i class="fas fa-camera"></i> تغيير الصورة</button>
+                <div id="avatarMsg" class="msg" style="padding: 6px; margin-top: 8px;"></div>
+            </div>
+
+            <div class="input-group" style="text-align: center;">
+                <label style="margin-bottom:2px;">الاسم الكامل</label>
+                <div style="font-weight:900; font-size:22px; color:var(--primary);" id="profNameTitle">—</div>
+            </div>
+            <div class="input-group" style="text-align: center;">
+                <label style="margin-bottom:2px;">رقم الحساب (ID)</label>
+                <div style="font-weight:bold; font-size:18px; color:var(--muted);" id="profIdTitle" dir="ltr">—</div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; background: #f9fbfd; padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-top: 20px; margin-bottom: 25px;">
+                <div style="text-align: center;">
+                    <span style="font-size: 12px; color: var(--muted);">الرصيد الحالي</span>
+                    <div style="font-size: 20px; font-weight: 900; color: var(--accent);" id="profBalance">0</div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="font-size: 12px; color: var(--muted);">صلاحية الحساب</span>
+                    <div style="font-size: 16px; font-weight: bold; color: var(--primary);" id="profExpiry">—</div>
+                </div>
+            </div>
+
+            <hr style="border:0; border-top: 1px solid var(--border); margin: 20px 0;">
+            
+            <h4 style="color:var(--primary); margin-top:0;">تعديل البيانات الأساسية</h4>
+            <div id="profUpdateMsg" class="msg"></div>
+            <div class="input-group"><label>الاسم الكامل</label><input type="text" id="editProfName"></div>
+            <div class="input-group"><label>تاريخ الميلاد</label><input type="text" id="editProfDob"></div>
+            <div style="display: flex; gap: 10px;">
+                <div class="input-group" style="flex:1;"><label>البلد</label><input type="text" id="editProfCountry"></div>
+                <div class="input-group" style="flex:1;"><label>المدينة</label><input type="text" id="editProfCity"></div>
+            </div>
+            <div class="input-group"><label>المهنة</label><input type="text" id="editProfJob"></div>
+            <button class="form-btn" onclick="updateProfileData()">حفظ التعديلات</button>
+
+            <hr style="border:0; border-top: 1px solid var(--border); margin: 25px 0;">
+
+            <h4 style="color:var(--primary); margin-top:0;">تغيير كلمة المرور</h4>
+            <div id="passUpdateMsg" class="msg"></div>
+            <div class="input-group"><label>كلمة المرور الحالية</label><input type="password" id="editProfOldPass"></div>
+            <div class="input-group"><label>كلمة المرور الجديدة</label><input type="password" id="editProfNewPass"></div>
+            <button class="form-btn danger" onclick="changePassword()">تغيير كلمة المرور</button>
+        </div>
+    </main>
+
+    <main id="view-accounts" class="container">
+        <div class="card">
+            <h3 class="card-title">الحسابات المحفوظة</h3>
+            <div id="accountsList"></div>
+            <button class="form-btn ghost" onclick="showLoginScreen(true)">+ إضافة حساب جديد</button>
+            <button class="form-btn danger" style="margin-top:20px;" onclick="logoutAll()">تسجيل خروج بالكامل</button>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('view-browse', 'الرئيسية - متصفح الإعلانات', this); loadBrowseAds();">
+            <i class="fas fa-home"></i><span>الرئيسية</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('view-publish', 'نشر إعلان جديد', this)">
+            <i class="fas fa-plus-circle"></i><span>نشر</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('view-myads', 'إعلاناتي', this); loadMyAds();">
+            <i class="fas fa-list"></i><span>إعلاناتي</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('view-profile', 'معلوماتي', this); loadProfileInfo();">
+            <i class="fas fa-user"></i><span>حسابي</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('view-accounts', 'إدارة الحسابات', this); renderAccounts();">
+            <i class="fas fa-users"></i><span>حساباتي</span>
+        </div>
+    </nav>
+
+<script>
+    const SUPABASE_URL = "http://167.86.106.111:8000";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyAgCiAgICAicm9sZSI6ICJhbm9uIiwKICAgICJpc3MiOiAic3VwYWJhc2UtZGVtbyIsCiAgICAiaWF0IjogMTY0MTc2OTIwMCwKICAgICJleHAiOiAxNzk5NTM1NjAwCn0.dc_X5iR_VP_qT0zsiyj_I_OZ2T9FtRU2BBNWN8Bu4GE";
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let currentBrowseCategory = '';
+    let currentLoadedAds = [];
+    let currentAdPublisherId = null;
+    
+    const viewedAdsSession = new Set();
+
+    // متغيرات جلب وتشغيل إعلانات النفق الآمن
+    const sourceUrl = window.location.hostname || "ola_ads_app";
+    const COOLDOWN_MS = 30 * 60 * 1000; 
+    let adQueue = [];
+    let currentAd = null;
+    let countdownInterval = null; 
+    let adTimeoutFallback = null;
+
+    // دوال جلب إعلانات النفق الآمن بملء الشاشة
+    async function fetchValidAds() {
+        const { data: ads, error } = await client.from('ola_ads').select('*').eq('active', true);
+        if (error || !ads) return [];
+        return ads.filter(ad => {
+            if (ad.limit_type === 'views' && ad.views >= ad.max_views) return false;
+            if (ad.limit_type === 'days' && new Date(ad.end_date) < new Date()) return false;
+            return true;
+        });
+    }
+
+    async function recordEvent(adId, type = 'view') {
+        try {
+            if(type === 'view') {
+                const { data: adData } = await client.from('ola_ads').select('views').eq('id', adId).single();
+                await client.from('ola_ads').update({ views: (adData.views || 0) + 1 }).eq('id', adId);
+                const { data: stat } = await client.from('ola_stats').select('*').eq('ad_id', adId).eq('source_url', sourceUrl).single();
+                if (stat) await client.from('ola_stats').update({ views: stat.views + 1 }).eq('id', stat.id);
+                else await client.from('ola_stats').insert([{ ad_id: adId, source_url: sourceUrl, views: 1, clicks: 0 }]);
+            } else {
+                const { data: adData } = await client.from('ola_ads').select('clicks').eq('id', adId).single();
+                await client.from('ola_ads').update({ clicks: (adData.clicks || 0) + 1 }).eq('id', adId);
+                const { data: stat } = await client.from('ola_stats').select('*').eq('ad_id', adId).eq('source_url', sourceUrl).single();
+                if (stat) await client.from('ola_stats').update({ clicks: stat.clicks + 1 }).eq('id', stat.id);
+            }
+        } catch (err) {}
+    }
+
+    function startCountdown(seconds, onFinishCallback) {
+        const counter = document.getElementById('ad-counter');
+        let timeLeft = seconds;
+        counter.innerText = `تخطي بعد (${timeLeft})`;
+        
+        if(countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+        if(adTimeoutFallback) { clearTimeout(adTimeoutFallback); adTimeoutFallback = null; }
+        
+        countdownInterval = setInterval(() => {
+            timeLeft--;
+            if(timeLeft > 0) { 
+                counter.innerText = `تخطي بعد (${timeLeft})`; 
+            } else { 
+                clearInterval(countdownInterval); 
+                countdownInterval = null; 
+                if (onFinishCallback) onFinishCallback();
+            }
+        }, 1000);
+    }
+
+    function playNextAdInQueue() {
+        if (adQueue.length === 0) {
+            document.getElementById('ad-overlay').style.display = 'none';
+            localStorage.setItem('ola_last_ad_time', Date.now()); 
+            setTimeout(startAdProcess, COOLDOWN_MS); 
+            return;
+        }
+
+        currentAd = adQueue.shift(); 
+        const overlay = document.getElementById('ad-overlay');
+        const wrapper = document.getElementById('media-wrapper');
+        const unmuteBtn = document.getElementById('unmute-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const visitBtn = document.getElementById('visit-btn');
+        const counter = document.getElementById('ad-counter');
+        
+        // إخفاء الزرين في البداية وإظهار العداد
+        counter.style.display = 'block';
+        counter.innerText = "جاري التحميل...";
+        skipBtn.style.display = 'none';
+        visitBtn.style.display = 'none';
+        overlay.style.display = 'flex';
+        
+        // إعداد وظيفة زر الزيارة (زيارة صفحة المعلن)
+        visitBtn.onclick = (e) => {
+            e.stopPropagation();
+            let targetUrl = currentAd.target_url.trim();
+            if(targetUrl.startsWith('fb://profile/')) { targetUrl = targetUrl.replace('fb://profile/', 'https://www.facebook.com/profile.php?id='); } 
+            else if (targetUrl.startsWith('fb://')) { targetUrl = 'https://www.facebook.com/'; }
+
+            if (!targetUrl.match(/^[a-zA-Z]+:\/\//) && !targetUrl.startsWith('tel:') && !targetUrl.startsWith('mailto:')) { targetUrl = 'https://' + targetUrl; }
+            
+            recordEvent(currentAd.id, 'click'); 
+            const link = document.createElement('a');
+            link.href = targetUrl;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            try { link.click(); } catch(err) { window.top.location.href = targetUrl; }
+            document.body.removeChild(link);
+        };
+
+        wrapper.onclick = (e) => {
+            if (e.target.id === 'unmute-btn' || e.target.id === 'skip-btn' || e.target.id === 'ola-ad-badge' || e.target.id === 'visit-btn') return;
+            
+            let targetUrl = currentAd.target_url.trim();
+            if(targetUrl.startsWith('fb://profile/')) { targetUrl = targetUrl.replace('fb://profile/', 'https://www.facebook.com/profile.php?id='); } 
+            else if (targetUrl.startsWith('fb://')) { targetUrl = 'https://www.facebook.com/'; }
+
+            if (!targetUrl.match(/^[a-zA-Z]+:\/\//) && !targetUrl.startsWith('tel:') && !targetUrl.startsWith('mailto:')) { targetUrl = 'https://' + targetUrl; }
+            
+            recordEvent(currentAd.id, 'click'); 
+            const link = document.createElement('a');
+            link.href = targetUrl;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            try { link.click(); } catch(err) { window.top.location.href = targetUrl; }
+            document.body.removeChild(link);
+        };
+
+        recordEvent(currentAd.id, 'view');
+
+        const onAdComplete = () => {
+            const media = document.getElementById('ad-media');
+            if(media && media.tagName === 'VIDEO') { media.pause(); }
+            playNextAdInQueue();
+        };
+
+        if (currentAd.ad_type === 'image') {
+            unmuteBtn.style.display = 'none';
+            wrapper.innerHTML = `<img src="${currentAd.media_url}" id="ad-media">`;
+            
+            startCountdown(5, () => {
+                counter.style.display = 'none';
+                skipBtn.style.display = 'block';
+                visitBtn.style.display = 'block'; // إظهار الزر بعد انتهاء العداد
+                skipBtn.onclick = (e) => { e.stopPropagation(); onAdComplete(); };
+            }); 
+        } else {
+            wrapper.innerHTML = `
+                <video id="ad-media" autoplay muted playsinline webkit-playsinline preload="auto"></video>
+            `;
+            const video = document.getElementById('ad-media');
+            video.loop = false; 
+            
+            unmuteBtn.style.display = 'flex';
+            unmuteBtn.innerHTML = '🔇';
+            unmuteBtn.onclick = (e) => { 
+                e.stopPropagation(); 
+                video.muted = !video.muted; 
+                unmuteBtn.innerHTML = video.muted ? '🔇' : '🔊'; 
+            };
+            
+            video.onended = () => { onAdComplete(); };
+            video.onerror = () => { onAdComplete(); };
+
+            let hasStarted = false;
+            
+            video.addEventListener('playing', () => {
+                if(!hasStarted) {
+                    hasStarted = true;
+                    const duration = Math.round(video.duration) || 15;
+                    const displaySeconds = duration <= 15 ? 5 : 10; 
+                    
+                    startCountdown(displaySeconds, () => {
+                        counter.style.display = 'none';
+                        skipBtn.style.display = 'block';
+                        visitBtn.style.display = 'block'; // إظهار الزر بعد انتهاء العداد
+                        skipBtn.onclick = (e) => { e.stopPropagation(); onAdComplete(); };
+                    });
+                }
+            });
+
+            video.src = currentAd.media_url;
+            video.play().catch(()=>{});
+
+            adTimeoutFallback = setTimeout(() => {
+                if(!hasStarted) {
+                    hasStarted = true; 
+                    startCountdown(10, () => {
+                        counter.style.display = 'none';
+                        skipBtn.style.display = 'block';
+                        visitBtn.style.display = 'block'; // إظهار الزر بعد انتهاء العداد
+                        skipBtn.onclick = (e) => { e.stopPropagation(); onAdComplete(); };
+                    });
+                }
+            }, 4000);
+        }
+    }
+
+    async function startAdProcess() {
+        const validAds = await fetchValidAds();
+        if (validAds.length === 0) { setTimeout(startAdProcess, 5 * 60 * 1000); return; }
+        validAds.sort(() => 0.5 - Math.random());
+        if (validAds.length > 1) { adQueue = [validAds[0], validAds[1]]; } 
+        else { adQueue = [validAds[0]]; }
+        playNextAdInQueue();
+    }
+
+
+    // قائمة أسئلة الأمان وإنشاء الحساب
+    const securityQuestionsList = [
+        "ما هو اسم والدك؟", "ما هو لونك المفضل؟", "ما هو اسم حيوانك الأليف الأول؟",
+        "ما هو اسم صديق طفولتك المفضل؟", "ما هي المدينة التي ولدت فيها؟",
+        "ما هو اسم حبيبتك/حبيبك الأول؟", "ما هي أكلتك المفضلة؟"
+    ];
+    let currentSecurityQuestion = "";
+
+    function generateOLAID() {
+        const rand = Math.floor(Math.random() * 900000000) + 100000000;
+        const day = Math.floor((Date.now() / (1000 * 60 * 60 * 24)) % 365);
+        return `OLA ${rand}-${day}`;
+    }
+
+    function toggleAuthMode(mode) {
+        document.getElementById('loginMsg').style.display = 'none';
+        document.getElementById('regMsg').style.display = 'none';
+
+        if (mode === 'register') {
+            document.getElementById('loginBox').style.display = 'none';
+            document.getElementById('registerBox').style.display = 'block';
+            
+            currentSecurityQuestion = securityQuestionsList[Math.floor(Math.random() * securityQuestionsList.length)];
+            document.getElementById('regSecQ').textContent = currentSecurityQuestion;
+            document.getElementById('regSecA').value = "";
+        } else {
+            document.getElementById('registerBox').style.display = 'none';
+            document.getElementById('loginBox').style.display = 'block';
+        }
+    }
+
+    async function performRegister() {
+        const name = document.getElementById('regName').value.trim();
+        const dob = document.getElementById('regDob').value.trim();
+        const country = document.getElementById('regCountry').value.trim();
+        const city = document.getElementById('regCity').value.trim();
+        const job = document.getElementById('regJob').value.trim();
+        const gender = document.getElementById('regGender').value;
+        const pass = document.getElementById('regPass').value.trim();
+        const secA = document.getElementById('regSecA').value.trim();
+
+        if (!name || !dob || !country || !city || !job || !gender || !pass || !secA) {
+            return showMsg('regMsg', '⚠️ الرجاء ملء جميع الحقول بما فيها سؤال الأمان.', 'error');
+        }
+
+        showMsg('regMsg', '⏳ جارٍ إنشاء الحساب الموحد...', 'loading');
+        
+        const newOlaId = generateOLAID();
+        const expires = new Date(); 
+        expires.setFullYear(expires.getFullYear() + 100);
+
+        const newProfileData = {
+            ola_id: newOlaId, full_name: name, dob_text: dob, country: country, city: city, job_title: job,
+            gender: gender, password: pass, security_question: currentSecurityQuestion, security_answer: secA,
+            balance: 0, vip_level: 1, vip_expires_on: expires.toISOString().split("T")[0], is_banned: false
+        };
+
+        const { error } = await client.from("profiles").insert([newProfileData]);
+        
+        if (error) return showMsg('regMsg', '❌ حدث خطأ داخلي أثناء التسجيل.', 'error');
+
+        let accs = getSavedAccounts();
+        if(!accs.find(a => a.ola_id === newOlaId)) {
+            accs.push({ ola_id: newOlaId, full_name: name, pass: pass });
+            localStorage.setItem("ola_publisher_accounts", JSON.stringify(accs));
+        }
+        localStorage.setItem("ola_publisher_active_id", newOlaId);
+        currentUser = newProfileData;
+        
+        alert("🎉 تم إنشاء حسابك بنجاح!\n\nرقم الحساب الخاص بك هو:\n" + newOlaId + "\n\n(بإمكانك استخدام هذا الحساب للدخول إلى الإعلانات ومركز الحسابات معاً).");
+        
+        document.getElementById('loginOverlay').style.display = 'none';
+        renderAccounts();
+        loadBrowseAds();
+    }
+
+    function showGlobalLoading(show) {
+        document.getElementById('globalLoadingOverlay').style.display = show ? 'flex' : 'none';
+    }
+
+    const adObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const adId = parseInt(entry.target.getAttribute('data-id'));
+                if (!viewedAdsSession.has(adId)) {
+                    viewedAdsSession.add(adId);
+                    const ad = currentLoadedAds.find(a => a.id === adId);
+                    if(ad) {
+                        let newViews = (ad.views_count || 0) + 1;
+                        ad.views_count = newViews; 
+                        const viewBadge = entry.target.querySelector('.view-count-badge');
+                        if (viewBadge) {
+                            viewBadge.innerHTML = `عدد المشاهدات: ${newViews}`;
+                            viewBadge.style.color = '#2ecc71'; 
+                            setTimeout(() => viewBadge.style.color = '#e67e22', 1000);
+                        }
+                        client.from('user_ads').update({ views_count: newViews }).eq('id', adId).then();
+                    }
+                }
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.3 }); 
+
+    function validateUnifiedAccount(profileData) {
+        if (profileData.is_banned) {
+            let isBanExpired = false;
+            if (profileData.ban_until) {
+                const diff = new Date(profileData.ban_until).getTime() - new Date().getTime();
+                if (diff <= 0) { isBanExpired = true; }
+            }
+            if (!isBanExpired) {
+                return { isValid: false, message: 'عذراً، هذا الحساب محظور من النظام الموحد ولن تتمكن من الدخول.' };
+            }
+        }
+
+        if (profileData.vip_expires_on) {
+            const expired = (new Date(profileData.vip_expires_on) - new Date()) < 0;
+            if (expired) {
+                return { isValid: false, message: 'صلاحية الحساب منتهية. يرجى التجديد من مركز الحسابات أولاً.' };
+            }
+        }
+
+        return { isValid: true };
+    }
+
+    function switchTab(tabId, title, element) {
+        if (!currentUser) {
+            showLoginScreen(false);
+            return;
+        }
+        
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.getElementById('headerTitle').textContent = title;
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    function getSavedAccounts() {
+        return JSON.parse(localStorage.getItem("ola_publisher_accounts") || "[]");
+    }
+
+    async function fetchAppSettings() {
+        try {
+            const { data } = await client.from('app_settings').select('*').eq('id', 1).maybeSingle();
+            if (data) {
+                if (data.ticker_text && data.ticker_text.trim() !== '') {
+                    document.getElementById('mainTickerText').textContent = data.ticker_text;
+                }
+                const adWrapper = document.getElementById('premiumAdWrapper');
+                const adMedia = document.getElementById('premiumAdMedia');
+                const adBtn = document.getElementById('premiumAdActionBtn');
+                
+                if (data.premium_ad_url && data.premium_ad_url.trim() !== '') {
+                    adWrapper.style.display = 'block';
+                    let contentUrl = data.premium_ad_url.trim();
+
+                    if (data.premium_ad_link && data.premium_ad_link.trim() !== '') {
+                        adBtn.href = data.premium_ad_link;
+                        adBtn.style.display = 'block';
+                    } else {
+                        adBtn.style.display = 'none';
+                    }
+
+                    if (data.premium_ad_type === 'video') {
+                        adMedia.innerHTML = `<video src="${contentUrl}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 12px; display: block;" autoplay loop muted playsinline controls></video>`;
+                    } else if (data.premium_ad_type === 'embed') {
+                        let embedHtml = contentUrl;
+                        if (!contentUrl.toLowerCase().includes('<iframe')) {
+                            let videoId = '';
+                            if (contentUrl.includes('youtube.com/shorts/')) videoId = contentUrl.split('youtube.com/shorts/')[1].split('?')[0];
+                            else if (contentUrl.includes('youtube.com/watch?v=')) videoId = contentUrl.split('youtube.com/watch?v=')[1].split('&')[0];
+                            else if (contentUrl.includes('youtu.be/')) videoId = contentUrl.split('youtu.be/')[1].split('?')[0];
+                            if (videoId) embedHtml = `<iframe width="100%" height="180" src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border-radius: 12px; border: none; display: block;"></iframe>`;
+                        }
+                        adMedia.innerHTML = embedHtml; 
+                    } else {
+                        if (data.premium_ad_link && data.premium_ad_link.trim() !== '') {
+                            adMedia.innerHTML = `<a href="${data.premium_ad_link}" target="_blank"><img src="${contentUrl}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 12px; display: block;" alt="إعلان مميز"></a>`;
+                        } else {
+                            adMedia.innerHTML = `<img src="${contentUrl}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 12px; display: block;" alt="إعلان مميز">`;
+                        }
+                    }
+                } else {
+                    adWrapper.style.display = 'none';
+                }
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    function initApp() {
+        startSlider();
+        fetchAppSettings(); 
+        
+        // تشغيل نظام إعلانات النفق الآمن بملء الشاشة
+        startAdProcess();
+
+        const accs = getSavedAccounts();
+        const activeId = localStorage.getItem("ola_publisher_active_id");
+        
+        if (accs.length > 0 && activeId) {
+            client.from("profiles").select("*").eq("ola_id", activeId).maybeSingle().then(({data}) => {
+                if(data) {
+                    const validation = validateUnifiedAccount(data);
+                    if (!validation.isValid) {
+                        currentUser = null; 
+                        showLoginScreen(false);
+                        showMsg('loginMsg', validation.message, 'error');
+                    } else {
+                        currentUser = data;
+                        document.getElementById('loginOverlay').style.display = 'none';
+                        loadBrowseAds();
+                    }
+                } else {
+                    currentUser = null;
+                    showLoginScreen(false);
+                }
+            });
+        } else {
+            currentUser = null;
+            showLoginScreen(false);
+        }
+    }
+
+    function showLoginScreen(isAddingNew) {
+        document.getElementById('loginOverlay').style.display = 'flex';
+        toggleAuthMode('login');
+        document.getElementById('btnCancelLogin').style.display = isAddingNew ? 'block' : 'none';
+    }
+
+    function hideLoginScreen() {
+        document.getElementById('loginOverlay').style.display = 'none';
+    }
+
+    function showMsg(id, text, type) {
+        const el = document.getElementById(id);
+        el.className = `msg ${type}`;
+        el.textContent = text;
+        el.style.display = 'block';
+    }
+
+    function getAvatarUrl(name, picUrl) {
+        if(picUrl && picUrl.trim() !== '') return picUrl;
+        const fallbackName = encodeURIComponent(name || 'User');
+        return `https://ui-avatars.com/api/?name=${fallbackName}&background=0a2e6d&color=fff&rounded=true&bold=true`;
+    }
+
+    async function performLogin() {
+        const id = document.getElementById('loginId').value.trim().toUpperCase();
+        const pass = document.getElementById('loginPass').value.trim();
+        
+        if(!id || !pass) return showMsg('loginMsg', 'أدخل الحساب وكلمة المرور', 'error');
+        showMsg('loginMsg', 'جار التحقق...', 'loading');
+
+        const { data, error } = await client.from("profiles").select("*").eq("ola_id", id).maybeSingle();
+        
+        if(error || !data) return showMsg('loginMsg', 'الحساب غير موجود', 'error');
+        if(data.password !== pass) return showMsg('loginMsg', 'كلمة السر خاطئة', 'error');
+        
+        const validation = validateUnifiedAccount(data);
+        if (!validation.isValid) {
+            currentUser = null;
+            return showMsg('loginMsg', validation.message, 'error');
+        }
+
+        let accs = getSavedAccounts();
+        if(!accs.find(a => a.ola_id === data.ola_id)) {
+            accs.push({ ola_id: data.ola_id, full_name: data.full_name, pass: pass });
+            localStorage.setItem("ola_publisher_accounts", JSON.stringify(accs));
+        }
+        localStorage.setItem("ola_publisher_active_id", data.ola_id);
+        currentUser = data;
+        
+        document.getElementById('loginId').value = '';
+        document.getElementById('loginPass').value = '';
+        hideLoginScreen();
+        renderAccounts();
+        loadBrowseAds();
+    }
+
+    function renderAccounts() {
+        const accs = getSavedAccounts();
+        const activeId = localStorage.getItem("ola_publisher_active_id");
+        const list = document.getElementById('accountsList');
+        list.innerHTML = '';
+        accs.forEach(acc => {
+            const isActive = acc.ola_id === activeId;
+            list.innerHTML += `
+                <div class="account-item ${isActive ? 'active-acc' : ''}" onclick="switchAccount('${acc.ola_id}')">
+                    <div class="acc-info">
+                        <span class="acc-name">${acc.full_name}</span><span class="acc-id">${acc.ola_id}</span>
+                    </div>
+                    ${isActive ? '<i class="fas fa-check-circle" style="color:var(--success);"></i>' : ''}
+                </div>
+            `;
+        });
+    }
+
+    function switchAccount(id) {
+        localStorage.setItem("ola_publisher_active_id", id);
+        location.reload(); 
+    }
+
+    function logoutAll() {
+        localStorage.removeItem("ola_publisher_accounts");
+        localStorage.removeItem("ola_publisher_active_id");
+        location.reload();
+    }
+
+    function startSlider() {
+        const wrapper = document.getElementById('slider-wrapper');
+        if(!wrapper) return;
+        const slides = wrapper.children;
+        let currentIndex = 0;
+        if(slides.length > 1) {
+            setInterval(() => {
+                currentIndex++;
+                if(currentIndex >= slides.length) currentIndex = 0;
+                wrapper.style.transform = `translateX(-${currentIndex * 100}%)`; 
+            }, 4000);
+        }
+    }
+
+    function handleSearch(event) { if (event.key === 'Enter') executeSearch(); }
+    function executeSearch() { loadBrowseAds(currentBrowseCategory); }
+
+    async function loadBrowseAds(category = currentBrowseCategory) {
+        if (!currentUser) {
+            showLoginScreen(false);
+            return;
+        }
+        
+        currentBrowseCategory = category;
+        const selectedCountry = document.getElementById('filterCountry').value;
+        const searchInput = document.getElementById('searchInput');
+        const searchQuery = searchInput ? searchInput.value.trim() : ''; 
+        const list = document.getElementById('browseAdsList');
+        const msg = document.getElementById('browseMsg');
+        const titleSpan = document.getElementById('currentCategoryTitle');
+        
+        let titleText = category ? `(${category})` : '(الكل)';
+        if(selectedCountry) titleText += ` - ${selectedCountry}`;
+        else titleText += ` - كل الدول`;
+        if(searchQuery) titleText += ` - بحث: ${searchQuery}`;
+        titleSpan.textContent = titleText;
+        
+        list.innerHTML = '';
+        msg.style.display = 'block';
+        msg.className = 'msg loading';
+        msg.textContent = 'جاري تحميل الإعلانات...';
+
+        try {
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            const isoDate = thirtyDaysAgo.toISOString();
+
+            let query = client.from('user_ads').select('*').gte('created_at', isoDate).order('created_at', { ascending: false }).limit(500);
+            
+            if (category) query = query.eq('category', category); 
+            if (selectedCountry) query = query.eq('country', selectedCountry); 
+            
+            if (searchQuery) {
+                if (!isNaN(searchQuery)) query = query.or(`id.eq.${searchQuery},title.ilike.%${searchQuery}%,body.ilike.%${searchQuery}%`);
+                else query = query.or(`title.ilike.%${searchQuery}%,body.ilike.%${searchQuery}%`);
+            }
+
+            const { data, error } = await query;
+            if (error) throw error;
+
+            if (!data || data.length === 0) {
+                msg.className = 'msg error';
+                msg.textContent = 'لا توجد إعلانات مطابقة لبحثك حالياً.';
+                currentLoadedAds = [];
+                return;
+            }
+
+            msg.style.display = 'none';
+            currentLoadedAds = data; 
+
+            data.forEach(ad => {
+                let imgUrl = 'https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة';
+                try {
+                    const imagesArr = JSON.parse(ad.images_json || "[]");
+                    if(imagesArr.length > 0) imgUrl = imagesArr[0];
+                } catch(e) {}
+
+                const date = new Date(ad.created_at).toLocaleDateString('ar-EG');
+                const publisher = ad.publisher_name || 'مستخدم OLA';
+                const publisherPic = getAvatarUrl(publisher, ad.publisher_pic);
+                const views = ad.views_count || 0;
+                const country = ad.country || 'غير محدد';
+                const snippet = ad.body.length > 80 ? ad.body.substring(0, 80) + '...' : ad.body;
+                const olaId = ad.ola_id; 
+
+                list.innerHTML += `
+                    <div class="post-card" data-id="${ad.id}">
+                        <img class="post-card-img" src="${imgUrl}" alt="${ad.title}" onclick="openAdDetails(${ad.id})">
+                        <div class="post-card-body">
+                            <h3 class="post-title" onclick="openAdDetails(${ad.id})">${ad.title}</h3>
+                            <div class="post-date-view">
+                                <span class="id-badge" title="رقم الإعلان">رقم الإعلان ${ad.id}</span>
+                                <span class="country-badge" title="الدولة"><i class="fas fa-map-marker-alt"></i> ${country}</span>
+                                <span class="view-count-badge" title="المشاهدات">عدد المشاهدات: ${views}</span>
+                                <span class="publisher-badge" onclick="openPublisherProfile('${olaId}'); event.stopPropagation();" title="زيارة الملف الشخصي">
+                                    <img src="${publisherPic}" class="publisher-avatar" alt="User"> ${publisher}
+                                </span>
+                                <span style="margin-right:auto; color:#95a5a6;"><i class="far fa-clock"></i> ${date}</span>
+                            </div>
+                            <div style="font-size: 14px; color: #555; margin-bottom: 10px; line-height: 1.6;">${snippet}</div>
+                            <button class="read-more-btn" style="background:#f0f2f5; color:var(--primary)!important; border:1px solid var(--border);" onclick="openAdDetails(${ad.id})">عرض التفاصيل الكاملة <i class="fas fa-arrow-left"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.querySelectorAll('.post-card').forEach(card => { adObserver.observe(card); });
+        } catch (error) {
+            msg.className = 'msg error';
+            msg.textContent = 'حدث خطأ أثناء جلب الإعلانات من قاعدة البيانات.';
+        }
+    }
+
+    async function openAdDetails(adId) {
+        if (!currentUser) return; 
+        
+        const ad = currentLoadedAds.find(a => a.id === adId);
+        if(!ad) return;
+
+        currentAdPublisherId = ad.ola_id;
+
+        const imagesContainer = document.getElementById('modalImages');
+        imagesContainer.innerHTML = '';
+        let imagesArr = [];
+        try { imagesArr = JSON.parse(ad.images_json || "[]"); } catch(e) {}
+        
+        if(imagesArr.length === 0) {
+            imagesContainer.innerHTML = `<img src="https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة" alt="No image">`;
+        } else {
+            imagesArr.forEach(url => { imagesContainer.innerHTML += `<img src="${url}" alt="${ad.title}">`; });
+        }
+
+        const date = new Date(ad.created_at).toLocaleDateString('ar-EG');
+        const publisher = ad.publisher_name || 'مستخدم OLA';
+        const publisherPic = getAvatarUrl(publisher, ad.publisher_pic);
+        
+        document.getElementById('modalTitle').textContent = ad.title;
+        document.getElementById('modalDate').textContent = date;
+        document.getElementById('modalViews').innerHTML = `عدد المشاهدات: ${ad.views_count || 0}`;
+        document.getElementById('modalAdId').innerHTML = `رقم الإعلان ${ad.id}`;
+        document.getElementById('modalCountry').innerHTML = `<i class="fas fa-map-marker-alt"></i> ${ad.country || 'غير محدد'}`;
+        
+        document.getElementById('modalPublisherBox').innerHTML = `
+            <img src="${publisherPic}" class="publisher-avatar" alt="User">
+            ${publisher} (${ad.ola_id}) <i class="fas fa-external-link-alt" style="margin-right:auto; margin-left:5px; font-size:12px; color:var(--primary);"></i>
+        `;
+        document.getElementById('modalPublisherBox').onclick = () => openPublisherProfile(currentAdPublisherId);
+        
+        document.getElementById('modalBody').textContent = ad.body;
+
+        const contactContainer = document.getElementById('modalContactBtn');
+        if(ad.phone) {
+            const customMessage = encodeURIComponent(`مرحباً ${publisher}، لقد رأيت إعلانك رقم (${ad.id}) على تطبيق OLA.`);
+            contactContainer.innerHTML = `<a href="https://wa.me/${ad.phone}?text=${customMessage}" target="_blank" class="read-more-btn whatsapp"><i class="fab fa-whatsapp"></i> تواصل مع المعلن عبر واتساب</a>`;
+        } else {
+            contactContainer.innerHTML = `<div style="text-align:center; padding:10px; background:#fadbd8; color:var(--error); border-radius:8px; font-weight:bold;"><i class="fas fa-exclamation-circle"></i> لا يوجد رقم تواصل لهذا الإعلان</div>`;
+        }
+
+        document.getElementById('adDetailsModal').classList.add('active');
+    }
+
+    function closeAdDetails() { document.getElementById('adDetailsModal').classList.remove('active'); }
+
+    async function openPublisherProfile(pubOlaId) {
+        if(!pubOlaId) return;
+        
+        const btnFollow = document.getElementById('btnToggleFollow');
+        btnFollow.style.display = 'none';
+        
+        const { data: profile, error } = await client.from("profiles").select("full_name, avatar_url").eq("ola_id", pubOlaId).maybeSingle();
+        if (error || !profile) {
+            alert("عذراً، لم يتم العثور على بيانات هذا المعلن (قد يكون الحساب محذوفاً).");
+            return;
+        }
+
+        document.getElementById('pubProfileName').textContent = profile.full_name;
+        document.getElementById('pubProfileId').textContent = pubOlaId;
+        document.getElementById('pubProfileImg').src = getAvatarUrl(profile.full_name, profile.avatar_url);
+
+        const { count: followers } = await client.from("follows").select("*", { count: "exact", head: true }).eq("following_ola", pubOlaId);
+        const { count: following } = await client.from("follows").select("*", { count: "exact", head: true }).eq("follower_ola", pubOlaId);
+
+        document.getElementById('pubFollowersCount').textContent = followers || 0;
+        document.getElementById('pubFollowingCount').textContent = following || 0;
+
+        btnFollow.style.display = 'block';
+        
+        if (currentUser && currentUser.ola_id === pubOlaId) {
+            btnFollow.textContent = "هذا حسابك الشخصي";
+            btnFollow.disabled = true;
+            btnFollow.className = "form-btn ghost";
+            btnFollow.onclick = null;
+        } else if (currentUser) {
+            btnFollow.disabled = false;
+            const { data: isFollowing } = await client.from("follows").select("id").match({ follower_ola: currentUser.ola_id, following_ola: pubOlaId }).maybeSingle();
+            
+            if (isFollowing) {
+                btnFollow.innerHTML = "إلغاء المتابعة <i class='fas fa-user-times'></i>";
+                btnFollow.className = "form-btn danger";
+                btnFollow.onclick = () => toggleFollow(pubOlaId, true);
+            } else {
+                btnFollow.innerHTML = "متابعة الحساب <i class='fas fa-user-plus'></i>";
+                btnFollow.className = "form-btn";
+                btnFollow.onclick = () => toggleFollow(pubOlaId, false);
+            }
+        } else {
+            btnFollow.textContent = "سجل الدخول للمتابعة";
+            btnFollow.className = "form-btn ghost";
+            btnFollow.onclick = () => { closePublisherProfile(); showLoginScreen(true); };
+        }
+
+        document.getElementById('publisherProfileModal').classList.add('active');
+    }
+
+    function closePublisherProfile() { document.getElementById('publisherProfileModal').classList.remove('active'); }
+
+    async function toggleFollow(targetOlaId, isCurrentlyFollowing) {
+        if (!currentUser) return;
+        const btnFollow = document.getElementById('btnToggleFollow');
+        btnFollow.textContent = "⏳ جاري التنفيذ...";
+        btnFollow.disabled = true;
+
+        try {
+            if (isCurrentlyFollowing) {
+                await client.from("follows").delete().match({ follower_ola: currentUser.ola_id, following_ola: targetOlaId });
+            } else {
+                await client.from("follows").insert([{ follower_ola: currentUser.ola_id, following_ola: targetOlaId }]);
+                await client.from("notifications").insert([{ ola_id: targetOlaId, message: `قام الحساب [${currentUser.full_name}] بمتابعتك الآن.`, amount: 0 }]);
+            }
+            openPublisherProfile(targetOlaId);
+        } catch (err) {
+            alert("حدث خطأ أثناء تنفيذ العملية.");
+            btnFollow.disabled = false;
+        }
+    }
+
+    let selectedFiles = [];
+    function handleFileSelect(event) {
+        const input = event.target;
+        const newFiles = Array.from(input.files);
+        if (selectedFiles.length + newFiles.length > 8) {
+            alert('الحد الأقصى المسموح به هو 8 صور إجمالاً');
+            input.value = ''; return;
+        }
+        newFiles.forEach(file => { if(selectedFiles.length < 8) selectedFiles.push(file); });
+        renderPreviews();
+        input.value = ''; 
+    }
+
+    function renderPreviews() {
+        const container = document.getElementById('imagePreviewContainer');
+        container.innerHTML = '';
+        selectedFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                container.innerHTML += `
+                    <div class="image-preview-item">
+                        <img src="${e.target.result}" alt="preview">
+                        <button onclick="removeImage(${index})"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function removeImage(index) { selectedFiles.splice(index, 1); renderPreviews(); }
+
+    async function uploadImagesToSupabase() {
+        const uploadedUrls = [];
+        for (const file of selectedFiles) {
+            const fileName = `${currentUser.ola_id}_${Date.now()}_${file.name}`;
+            const { data } = await client.storage.from("ads_images").upload(fileName, file);
+            if (data) {
+                const { data: pubData } = client.storage.from("ads_images").getPublicUrl(fileName);
+                uploadedUrls.push(pubData.publicUrl);
+            }
+        }
+        return uploadedUrls;
+    }
+
+    async function submitAd() {
+        if (!currentUser) {
+            showLoginScreen(false);
+            return;
+        }
+
+        const title = document.getElementById('adTitle').value.trim();
+        const category = document.getElementById('adCategory').value;
+        const country = document.getElementById('adCountry').value;
+        const phone = document.getElementById('adPhone').value.trim();
+        const body = document.getElementById('adBody').value.trim();
+
+        if(!title || !phone || !body) return showMsg('publishMsg', 'يرجى تعبئة العنوان، التفاصيل ورقم الواتساب', 'error');
+        if(selectedFiles.length === 0) return showMsg('publishMsg', 'يجب إرفاق صورة واحدة على الأقل للإعلان', 'error');
+
+        showGlobalLoading(true);
+        showMsg('publishMsg', '⏳ جاري معالجة ورفع الإعلان...', 'loading');
+
+        try {
+            let imageUrls = await uploadImagesToSupabase();
+
+            const adData = {
+                ola_id: currentUser.ola_id,
+                title: title, category: category, country: country, phone: phone, body: body,
+                images_json: JSON.stringify(imageUrls),
+                publisher_name: currentUser.full_name,
+                views_count: 0,
+                publisher_pic: currentUser.avatar_url || ''
+            };
+
+            const { error } = await client.from('user_ads').insert([adData]);
+            if(error) throw error;
+
+            showGlobalLoading(false);
+            showMsg('publishMsg', '✅ تم نشر الإعلان بنجاح! الإعلان سيكون صالحاً لمدة شهر.', 'success');
+            
+            document.getElementById('adTitle').value = '';
+            document.getElementById('adBody').value = '';
+            document.getElementById('adPhone').value = '';
+            selectedFiles = []; renderPreviews();
+            
+            loadBrowseAds();
+        } catch (error) {
+            showGlobalLoading(false);
+            const exactError = error.message || error.details || JSON.stringify(error);
+            showMsg('publishMsg', '❌ ' + exactError, 'error');
+        }
+    }
+
+    let editSelectedFiles = [];
+    let currentEditingAd = null;
+
+    async function openEditAdModal(adId) {
+        if (!currentUser) return;
+        showGlobalLoading(true);
+        const { data, error } = await client.from('user_ads').select('*').eq('id', adId).maybeSingle();
+        showGlobalLoading(false);
+
+        if (error || !data) {
+            alert("عذراً، لم يتم العثور على الإعلان.");
+            return;
+        }
+
+        currentEditingAd = data;
+        document.getElementById('editAdId').value = data.id;
+        document.getElementById('editAdTitle').value = data.title;
+        document.getElementById('editAdCategory').value = data.category;
+        document.getElementById('editAdCountry').value = data.country || 'لبنان';
+        document.getElementById('editAdPhone').value = data.phone;
+        document.getElementById('editAdBody').value = data.body;
+        
+        editSelectedFiles = [];
+        renderEditPreviews();
+
+        document.getElementById('editAdModal').classList.add('active');
+    }
+
+    function closeEditModal() {
+        document.getElementById('editAdModal').classList.remove('active');
+    }
+
+    function handleEditFileSelect(event) {
+        const input = event.target;
+        const newFiles = Array.from(input.files);
+        newFiles.forEach(file => { if(editSelectedFiles.length < 8) editSelectedFiles.push(file); });
+        renderEditPreviews();
+        input.value = '';
+    }
+
+    function renderEditPreviews() {
+        const container = document.getElementById('editImagePreviewContainer');
+        container.innerHTML = '';
+        editSelectedFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                container.innerHTML += `
+                    <div class="image-preview-item">
+                        <img src="${e.target.result}" alt="preview">
+                        <button onclick="removeEditImage(${index})"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function removeEditImage(index) {
+        editSelectedFiles.splice(index, 1);
+        renderEditPreviews();
+    }
+
+    async function submitEditAd() {
+        const adId = document.getElementById('editAdId').value;
+        const title = document.getElementById('editAdTitle').value.trim();
+        const category = document.getElementById('editAdCategory').value;
+        const country = document.getElementById('editAdCountry').value;
+        const phone = document.getElementById('editAdPhone').value.trim();
+        const body = document.getElementById('editAdBody').value.trim();
+
+        if(!title || !phone || !body) return showMsg('editMsg', 'يرجى تعبئة الحقول الأساسية', 'error');
+
+        let existingImages = [];
+        try { existingImages = JSON.parse(currentEditingAd.images_json || "[]"); } catch(e) {}
+
+        if(existingImages.length === 0 && editSelectedFiles.length === 0) {
+            return showMsg('editMsg', 'يجب أن يحتوي الإعلان على صورة واحدة على الأقل', 'error');
+        }
+
+        showGlobalLoading(true);
+        showMsg('editMsg', '⏳ جاري تحديث الإعلان...', 'loading');
+
+        try {
+            let newUploadedUrls = [];
+            for (const file of editSelectedFiles) {
+                const fileName = `${currentUser.ola_id}_edit_${Date.now()}_${file.name}`;
+                const { data } = await client.storage.from("ads_images").upload(fileName, file);
+                if (data) {
+                    const { data: pubData } = client.storage.from("ads_images").getPublicUrl(fileName);
+                    newUploadedUrls.push(pubData.publicUrl);
+                }
+            }
+
+            const finalImages = existingImages.concat(newUploadedUrls);
+
+            const updatedData = {
+                title: title,
+                category: category,
+                country: country,
+                phone: phone,
+                body: body,
+                images_json: JSON.stringify(finalImages)
+            };
+
+            const { error } = await client.from('user_ads').update(updatedData).eq('id', adId);
+            if(error) throw error;
+
+            showGlobalLoading(false);
+            alert('✅ تم تعديل الإعلان بنجاح!');
+            closeEditModal();
+            loadMyAds();
+            loadBrowseAds();
+        } catch (err) {
+            showGlobalLoading(false);
+            showMsg('editMsg', '❌ حدث خطأ أثناء التعديل', 'error');
+        }
+    }
+
+    async function loadProfileInfo() {
+        if(!currentUser) {
+            showLoginScreen(false);
+            return;
+        }
+        const { data } = await client.from("profiles").select("*").eq("ola_id", currentUser.ola_id).maybeSingle();
+        if(data) {
+            currentUser = data; 
+            document.getElementById('profNameTitle').textContent = data.full_name;
+            document.getElementById('profIdTitle').textContent = data.ola_id;
+            document.getElementById('profBalance').textContent = Number(data.balance||0).toLocaleString();
+            document.getElementById('profExpiry').textContent = data.vip_expires_on || '—';
+            
+            document.getElementById('profImg').src = getAvatarUrl(data.full_name, data.avatar_url);
+            
+            document.getElementById('editProfName').value = data.full_name || '';
+            document.getElementById('editProfDob').value = data.dob_text || '';
+            document.getElementById('editProfCountry').value = data.country || '';
+            document.getElementById('editProfCity').value = data.city || '';
+            document.getElementById('editProfJob').value = data.job_title || '';
+        }
+    }
+
+    async function uploadAvatar(event) {
+        const file = event.target.files[0];
+        if(!file || !currentUser) return;
+        showMsg('avatarMsg', '⏳ جاري رفع الصورة...', 'loading');
+        
+        const fileName = `${currentUser.ola_id}_${Date.now()}.${file.name.split('.').pop()}`;
+        const { error: uploadErr } = await client.storage.from("avatars").upload(fileName, file, { upsert:true });
+        if(uploadErr) return showMsg('avatarMsg', '❌ فشل رفع الصورة', 'error');
+        
+        const { data } = client.storage.from("avatars").getPublicUrl(fileName);
+        await client.from("profiles").update({ avatar_url: data.publicUrl }).eq("ola_id", currentUser.ola_id);
+        
+        currentUser.avatar_url = data.publicUrl;
+        document.getElementById('profImg').src = data.publicUrl;
+        showMsg('avatarMsg', '✅ تم التحديث بنجاح', 'success');
+        
+        let accs = getSavedAccounts();
+        let acc = accs.find(a => a.ola_id === currentUser.ola_id);
+        if(acc) { acc.avatar_url = data.publicUrl; localStorage.setItem("ola_publisher_accounts", JSON.stringify(accs)); }
+        
+        setTimeout(() => document.getElementById('avatarMsg').style.display = 'none', 3000);
+        loadBrowseAds(); 
+    }
+
+    async function updateProfileData() {
+        if(!currentUser) return;
+        showMsg('profUpdateMsg', '⏳ جاري الحفظ...', 'loading');
+        
+        const updates = {
+            full_name: document.getElementById('editProfName').value.trim(),
+            dob_text: document.getElementById('editProfDob').value.trim(),
+            country: document.getElementById('editProfCountry').value.trim(),
+            city: document.getElementById('editProfCity').value.trim(),
+            job_title: document.getElementById('editProfJob').value.trim()
+        };
+
+        if(!updates.full_name) return showMsg('profUpdateMsg', '⚠️ الاسم لا يمكن أن يكون فارغاً', 'error');
+
+        const { error } = await client.from("profiles").update(updates).eq("ola_id", currentUser.ola_id);
+        if(error) return showMsg('profUpdateMsg', '❌ حدث خطأ أثناء الحفظ', 'error');
+        
+        currentUser = { ...currentUser, ...updates };
+        document.getElementById('profNameTitle').textContent = updates.full_name;
+        
+        let accs = getSavedAccounts();
+        let acc = accs.find(a => a.ola_id === currentUser.ola_id);
+        if(acc) { acc.full_name = updates.full_name; localStorage.setItem("ola_publisher_accounts", JSON.stringify(accs)); renderAccounts(); }
+        
+        showMsg('profUpdateMsg', '✅ تم حفظ البيانات بنجاح', 'success');
+        setTimeout(() => document.getElementById('profUpdateMsg').style.display = 'none', 3000);
+        loadBrowseAds();
+    }
+
+    async function changePassword() {
+        if(!currentUser) return;
+        const oldPass = document.getElementById('editProfOldPass').value.trim();
+        const newPass = document.getElementById('editProfNewPass').value.trim();
+        
+        if(!oldPass || !newPass) return showMsg('passUpdateMsg', '⚠️ يرجى إدخال كلمة المرور الحالية والجديدة', 'error');
+        if(oldPass !== currentUser.password) return showMsg('passUpdateMsg', '❌ كلمة المرور الحالية غير صحيحة', 'error');
+        
+        showMsg('passUpdateMsg', '⏳ جاري تغيير كلمة المرور...', 'loading');
+
+        const { error } = await client.from("profiles").update({ password: newPass }).eq("ola_id", currentUser.ola_id);
+        if(error) return showMsg('passUpdateMsg', '❌ حدث خطأ أثناء تغيير كلمة المرور', 'error');
+
+        currentUser.password = newPass;
+        document.getElementById('editProfOldPass').value = '';
+        document.getElementById('editProfNewPass').value = '';
+        
+        let accs = getSavedAccounts();
+        let acc = accs.find(a => a.ola_id === currentUser.ola_id);
+        if(acc) { acc.pass = newPass; localStorage.setItem("ola_publisher_accounts", JSON.stringify(accs)); }
+        
+        showMsg('passUpdateMsg', '✅ تم تغيير كلمة المرور بنجاح!', 'success');
+        setTimeout(() => document.getElementById('passUpdateMsg').style.display = 'none', 3000);
+    }
+
+    async function loadMyAds() {
+        if(!currentUser) {
+            showLoginScreen(false);
+            return;
+        }
+
+        const msg = document.getElementById('myAdsMsg');
+        const list = document.getElementById('myAdsList');
+        msg.style.display = 'block'; list.innerHTML = '';
+        
+        const { data, error } = await client.from('user_ads').select('*').eq('ola_id', currentUser.ola_id).order('created_at', { ascending: false });
+        
+        if(error || !data || data.length === 0) {
+            msg.className = 'msg error'; msg.textContent = 'لا يوجد إعلانات منشورة لك.';
+            return;
+        }
+        msg.style.display = 'none';
+        
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        data.forEach(ad => {
+            const adDate = new Date(ad.created_at);
+            const isExpired = adDate < thirtyDaysAgo; 
+            const dateStr = adDate.toLocaleDateString('ar-EG');
+            const views = ad.views_count || 0;
+            const country = ad.country || 'غير محدد';
+            
+            list.innerHTML += `
+                <div class="ad-item" id="adRow_${ad.id}" style="${isExpired ? 'opacity: 0.7; background: #fdf2e9;' : ''}">
+                    <div style="flex-grow:1; margin-bottom: 10px;">
+                        <h4>
+                            <span class="id-badge" style="display:inline-flex; margin-left: 8px;">رقم الإعلان ${ad.id}</span>
+                            ${ad.title}
+                        </h4>
+                        <div class="date" style="display:flex; gap:10px; margin-top:8px; flex-wrap:wrap;">
+                            <span class="country-badge"><i class="fas fa-map-marker-alt"></i> ${country}</span>
+                            <span>${dateStr} ${isExpired ? '<span style="color:var(--error); font-weight:bold;">(منتهي)</span>' : '<span style="color:var(--success); font-weight:bold;">(نشط)</span>'}</span>
+                            <span style="color:var(--primary); font-weight:bold; font-size: 13px;">عدد المشاهدات: ${views}</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="form-btn" style="flex:1; padding: 8px 10px; font-size: 14px; background: var(--primary);" onclick="openEditAdModal(${ad.id})">
+                            <i class="fas fa-edit"></i> تعديل
+                        </button>
+                        <button class="form-btn danger" style="flex:1; padding: 8px 10px; font-size: 14px;" onclick="deleteAd('${ad.id}')">
+                            <i class="fas fa-trash"></i> حذف
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    async function deleteAd(dbId) {
+        if(!confirm('هل أنت متأكد من حذف هذا الإعلان نهائياً؟')) return;
+        showGlobalLoading(true);
+        try {
+            await client.from('user_ads').delete().eq('id', dbId);
+            showGlobalLoading(false);
+            document.getElementById(`adRow_${dbId}`).remove();
+            alert('تم الحذف بنجاح');
+            loadBrowseAds(); 
+        } catch (err) {
+            showGlobalLoading(false);
+            alert('حدث خطأ أثناء الحذف');
+        }
+    }
+
+    window.onload = initApp;
+</script>
+</body>
+</html>
