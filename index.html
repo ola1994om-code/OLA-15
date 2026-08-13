@@ -629,10 +629,20 @@
     let countdownInterval = null; 
     let adTimeoutFallback = null;
 
-    // دالة تصحيح روابط الصور القديمة التي تبدأ بالـ IP غير الآمن وتغييرها للرابط الآمن الجديد
+    // دالة تصحيح روابط الصور بشكل جذري ونهائي لجميع الملفات المخزنة في قاعدة البيانات
     function fixImageUrl(url) {
-        if (typeof url !== 'string') return url;
-        return url.replace(/http:\/\/167\.86\.106\.111:8000/g, "https://jazz-rapid-finance-gate.trycloudflare.com");
+        if (typeof url !== 'string' || !url) return url;
+        
+        // البحث عن مسار التخزين الخاص بـ Supabase
+        const storagePath = '/storage/v1/object/public/';
+        const pathIndex = url.indexOf(storagePath);
+        
+        if (pathIndex !== -1) {
+            // تجاهل أي دومين قديم وربط المسار مباشرة بالدومين الآمن الجديد
+            return SUPABASE_URL + url.substring(pathIndex);
+        }
+        
+        return url; // إرجاع الرابط كما هو إذا كان من مصدر خارجي (مثل ibb.co)
     }
 
     // دوال جلب إعلانات النفق الآمن بملء الشاشة
@@ -1064,7 +1074,7 @@
         el.style.display = 'block';
     }
 
-    // دالة جلب رابط الصورة (تم استخدام fixImageUrl هنا أيضاً للصور القديمة للناشرين)
+    // دالة جلب رابط الصورة (استخدام fixImageUrl للصور القديمة للناشرين)
     function getAvatarUrl(name, picUrl) {
         if(picUrl && picUrl.trim() !== '') return fixImageUrl(picUrl);
         const fallbackName = encodeURIComponent(name || 'User');
@@ -1207,7 +1217,7 @@
                 let imgUrl = 'https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة';
                 try {
                     const imagesArr = JSON.parse(ad.images_json || "[]");
-                    // استخدام fixImageUrl لإصلاح روابط الصور القديمة التي تستخدم IP 
+                    // استخدام fixImageUrl لتصحيح المسارات القديمة
                     if(imagesArr.length > 0) imgUrl = fixImageUrl(imagesArr[0]);
                 } catch(e) {}
 
@@ -1263,7 +1273,7 @@
         if(imagesArr.length === 0) {
             imagesContainer.innerHTML = `<img src="https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة" alt="No image">`;
         } else {
-            // استخدام fixImageUrl لإصلاح روابط الصور القديمة التي تستخدم IP 
+            // استخدام fixImageUrl لإصلاح روابط الصور في النافذة المنبثقة
             imagesArr.forEach(url => { imagesContainer.innerHTML += `<img src="${fixImageUrl(url)}" alt="${ad.title}">`; });
         }
 
