@@ -168,7 +168,7 @@
             font-weight: 900;
             cursor: pointer;
             z-index: 20;
-            display: none; /* مخفي بالبداية */
+            display: none; 
             box-shadow: 0 4px 15px rgba(0,0,0,0.5);
             transition: all 0.3s ease;
             white-space: nowrap;
@@ -629,6 +629,12 @@
     let countdownInterval = null; 
     let adTimeoutFallback = null;
 
+    // دالة تصحيح روابط الصور القديمة التي تبدأ بالـ IP غير الآمن وتغييرها للرابط الآمن الجديد
+    function fixImageUrl(url) {
+        if (typeof url !== 'string') return url;
+        return url.replace(/http:\/\/167\.86\.106\.111:8000/g, "https://jazz-rapid-finance-gate.trycloudflare.com");
+    }
+
     // دوال جلب إعلانات النفق الآمن بملء الشاشة
     async function fetchValidAds() {
         const { data: ads, error } = await client.from('ola_ads').select('*').eq('active', true);
@@ -746,7 +752,7 @@
 
         if (currentAd.ad_type === 'image') {
             unmuteBtn.style.display = 'none';
-            wrapper.innerHTML = `<img src="${currentAd.media_url}" id="ad-media">`;
+            wrapper.innerHTML = `<img src="${fixImageUrl(currentAd.media_url)}" id="ad-media">`;
             
             startCountdown(5, () => {
                 counter.style.display = 'none';
@@ -789,7 +795,7 @@
                 }
             });
 
-            video.src = currentAd.media_url;
+            video.src = fixImageUrl(currentAd.media_url);
             video.play().catch(()=>{});
 
             adTimeoutFallback = setTimeout(() => {
@@ -1058,8 +1064,9 @@
         el.style.display = 'block';
     }
 
+    // دالة جلب رابط الصورة (تم استخدام fixImageUrl هنا أيضاً للصور القديمة للناشرين)
     function getAvatarUrl(name, picUrl) {
-        if(picUrl && picUrl.trim() !== '') return picUrl;
+        if(picUrl && picUrl.trim() !== '') return fixImageUrl(picUrl);
         const fallbackName = encodeURIComponent(name || 'User');
         return `https://ui-avatars.com/api/?name=${fallbackName}&background=0a2e6d&color=fff&rounded=true&bold=true`;
     }
@@ -1200,7 +1207,8 @@
                 let imgUrl = 'https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة';
                 try {
                     const imagesArr = JSON.parse(ad.images_json || "[]");
-                    if(imagesArr.length > 0) imgUrl = imagesArr[0];
+                    // استخدام fixImageUrl لإصلاح روابط الصور القديمة التي تستخدم IP 
+                    if(imagesArr.length > 0) imgUrl = fixImageUrl(imagesArr[0]);
                 } catch(e) {}
 
                 const date = new Date(ad.created_at).toLocaleDateString('ar-EG');
@@ -1255,7 +1263,8 @@
         if(imagesArr.length === 0) {
             imagesContainer.innerHTML = `<img src="https://dummyimage.com/600x400/ecf0f1/bdc3c7.png&text=بدون+صورة" alt="No image">`;
         } else {
-            imagesArr.forEach(url => { imagesContainer.innerHTML += `<img src="${url}" alt="${ad.title}">`; });
+            // استخدام fixImageUrl لإصلاح روابط الصور القديمة التي تستخدم IP 
+            imagesArr.forEach(url => { imagesContainer.innerHTML += `<img src="${fixImageUrl(url)}" alt="${ad.title}">`; });
         }
 
         const date = new Date(ad.created_at).toLocaleDateString('ar-EG');
@@ -1587,6 +1596,7 @@
             document.getElementById('profBalance').textContent = Number(data.balance||0).toLocaleString();
             document.getElementById('profExpiry').textContent = data.vip_expires_on || '—';
             
+            // استخدام fixImageUrl لتصحيح رابط الصورة الشخصية
             document.getElementById('profImg').src = getAvatarUrl(data.full_name, data.avatar_url);
             
             document.getElementById('editProfName').value = data.full_name || '';
