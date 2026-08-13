@@ -1298,7 +1298,7 @@
 
         const contactContainer = document.getElementById('modalContactBtn');
         if(ad.phone) {
-            const customMessage = encodeURIComponent(`مرحباً ${publisher}، لقد رأيت إعلانك رقم (${ad.id}) على تطبيق OLA.`);
+            const customMessage = encodeURIComponent(`مرحباً ${publisher}، لقد رأيت إعلانك رقم (${ad.id}) على تطبيق OLA.\nhttps://ola1994om-code.github.io/OLA-15/`);
             contactContainer.innerHTML = `<a href="https://wa.me/${ad.phone}?text=${customMessage}" target="_blank" class="read-more-btn whatsapp"><i class="fab fa-whatsapp"></i> تواصل مع المعلن عبر واتساب</a>`;
         } else {
             contactContainer.innerHTML = `<div style="text-align:center; padding:10px; background:#fadbd8; color:var(--error); border-radius:8px; font-weight:bold;"><i class="fas fa-exclamation-circle"></i> لا يوجد رقم تواصل لهذا الإعلان</div>`;
